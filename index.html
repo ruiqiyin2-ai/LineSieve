@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LineSieve · 清单对比</title>
+<style>
+body{max-width:940px;margin:6vh auto;padding:0 5%;background:#f4f6f1;color:#153834;font:16px/1.6 system-ui}
+h1{letter-spacing:-1px;margin:0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #bccdc7;border-radius:12px;padding:16px;font:16px/1.55 monospace;margin:8px 0;resize:vertical}
+button{font:inherit;border:0;border-radius:9px;padding:8px 14px;background:#dce8e0;color:inherit;cursor:pointer;margin:4px 3px 4px 0}
+button:hover,button[aria-pressed=true],#save{background:#126759;color:white}input{accent-color:#126759}nav{margin-top:22px}
+</style>
+<h1>LineSieve</h1>清单对比 · 每行一项，自动跳过空行，全部在本机处理
+<p><button id="demo">试用示例</button><button id="clearAll">清空</button></p>
+<section><label>原清单<textarea rows="7" id="beforeList" placeholder="粘贴旧名单"></textarea></label>
+<label>新清单<textarea rows="7" id="afterList" placeholder="粘贴新名单"></textarea></label></section>
+<label><input type="checkbox" id="trimSpace" checked>去掉首尾空格</label>
+<label><input type="checkbox" id="lower">忽略大小写</label>
+<nav></nav><textarea rows="6" readonly aria-label="对比结果" id="result" placeholder="这里显示所选分类的结果"></textarea>
+<button id="save">下载 TXT</button><span aria-live="polite" id="count"></span>
+<script>
+function compare(a,b,trim,fold){
+  function parse(s){
+    const seen=new Map(), repeats=new Set()
+    for(let line of s.split(/\r\n?|\n/)){
+      if(!line.trim()) continue
+      if(trim) line=line.trim()
+      const key=fold?line.toLowerCase():line
+      if(seen.has(key)) repeats.add(key)
+      else seen.set(key,line)
+    }
+    return [seen,Array.from(repeats,k=>seen.get(k))]
+  }
+  const [old,x]=parse(a),[now,y]=parse(b)
+  const select=(m,n,match)=>Array.from(m).filter(([k])=>n.has(k)===match).map(([,v])=>v)
+  return [select(now,old,false),select(old,now,false),select(now,old,true),x,y]
+}
+const names=['新增','移除','共有','原清单重复','新清单重复']
+let active=0
+const tabs=names.map((name,i)=>{
+  const btn=document.createElement('button')
+  btn.onclick=()=>{active=i;render()}
+  document.querySelector('nav').append(btn)
+  return btn
+})
+function render(){
+  const groups=compare(beforeList.value,afterList.value,trimSpace.checked,lower.checked)
+  tabs.forEach((btn,i)=>{
+    btn.textContent=names[i]+' '+groups[i].length
+    btn.setAttribute('aria-pressed',String(i===active))
+  })
+  result.value=groups[active].join('\n')
+  count.textContent=names[active]+' · '+groups[active].length+' 项'
+  save.disabled=!result.value
+}
+document.oninput=render
+demo.onclick=()=>{
+  if((beforeList.value||afterList.value)&&!confirm('用示例替换当前清单？'))return
+  beforeList.value='苹果\n梨\n梨';afterList.value='梨\n橙子\n橙子';active=0;render()
+}
+clearAll.onclick=()=>{beforeList.value=afterList.value='';render()}
+save.onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([result.value],{type:'text/plain;charset=utf-8'}))
+  a.download=names[active]+'.txt';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+render()
+</script></html>
