@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict')
+const script=require('node:fs').readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
+new Function(script)
+const compare=new Function(script.split('const names=')[0]+'return compare')()
+assert.deepEqual(compare('苹果\n梨\n梨','梨\n橙子\n橙子'),[['橙子'],['苹果'],['梨'],['梨'],['橙子']])
+assert.deepEqual(compare(' A\r\n\nb','a\rb',true,true),[[],[],['a','b'],[],[]])
+assert.deepEqual(compare(' A','A'),[['A'],[' A'],[],[],[]])
+assert.deepEqual(compare('',''),[[],[],[],[],[]])
+assert.deepEqual(compare('a\nA\n a ', 'A\na', true, true), [[], [], ['A'], ['a'], ['A']])
+assert.deepEqual(compare(' \n\t', 'z\na\nz'), [['z', 'a'], [], [], [], ['z']])
+assert.deepEqual(compare('A', 'a', true, false), [['a'], ['A'], [], [], []])
+assert.deepEqual(compare('__proto__\nconstructor', 'constructor'), [[], ['__proto__'], ['constructor'], [], []])
+console.log('8 comparison tests passed')
